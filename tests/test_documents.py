@@ -100,3 +100,24 @@ def test_a_user_cannot_delete_someone_elses_document(client, new_user):
 
 def test_delete_needs_a_token(client):
     assert client.delete("/documents/anything").status_code == 401
+
+
+def test_filter_fields_are_indexed(client):
+    """Qdrant Cloud refuses to filter on a field that has no index."""
+    from app import vectorstore
+    from app.config import settings
+
+    schema = vectorstore.client.get_collection(settings.collection).payload_schema
+    for field in ("user_id", "doc_id", "file_hash"):
+        assert field in schema, field
+
+
+def test_indexes_are_added_to_a_collection_that_already_exists(client):
+    """The cloud collection was created before the indexes existed."""
+    from app import vectorstore
+    from app.config import settings
+
+    vectorstore.client.delete_payload_index(settings.collection, "user_id")
+    assert "user_id" not in vectorstore.client.get_collection(settings.collection).payload_schema
+    vectorstore.init_collection()
+    assert "user_id" in vectorstore.client.get_collection(settings.collection).payload_schema

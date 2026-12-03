@@ -10,6 +10,7 @@ from qdrant_client.models import (
     FusionQuery,
     MatchValue,
     Modifier,
+    PayloadSchemaType,
     PointStruct,
     Prefetch,
     SparseVector,
@@ -34,6 +35,15 @@ def init_collection() -> None:
             },
             # IDF makes rare words count for more than common ones
             sparse_vectors_config={"bm25": SparseVectorParams(modifier=Modifier.IDF)},
+        )
+
+    # Every query filters on these fields. Qdrant Cloud refuses to filter on a field
+    # without an index, and an index also makes the filter faster. Safe to repeat.
+    for field in ("user_id", "doc_id", "file_hash"):
+        client.create_payload_index(
+            collection_name=settings.collection,
+            field_name=field,
+            field_schema=PayloadSchemaType.KEYWORD,
         )
 
 

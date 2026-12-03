@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # lets us impor
 
 import streamlit as st
 from pydantic import ValidationError
+from qdrant_client.http.exceptions import UnexpectedResponse
 
 st.set_page_config(page_title="Document Intelligence", page_icon="📄", layout="wide")
 
@@ -147,7 +148,13 @@ with st.sidebar:
     ss.notices = []  # show each message once
 
     st.subheader("Your documents")
-    docs = vectorstore.list_documents(user["id"])
+    try:
+        docs = vectorstore.list_documents(user["id"])
+    except UnexpectedResponse as e:
+        # Streamlit hides error text, so show what Qdrant said (it holds no secrets)
+        st.error("Qdrant rejected the request:")
+        st.code(f"{e.status_code}: {e.content.decode(errors='replace')[:400]}")
+        st.stop()
     if not docs:
         st.caption("No documents yet.")
     for d in docs:
