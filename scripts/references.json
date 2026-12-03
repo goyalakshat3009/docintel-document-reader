@@ -1,0 +1,18 @@
+[
+  {"question": "What is the golden rule of documentation?",
+   "reference": "Document your program the way you want others to document the program which you read."},
+  {"question": "What are the steps in developing an algorithm?",
+   "reference": "The steps are: statement of the problem, development of a model, design of an algorithm, correctness of the algorithm, implementation, analysis and complexity of the algorithm, program testing, and documentation."},
+  {"question": "What is a computational problem?",
+   "reference": "A computational problem is a precise mathematical specification of a goal. It states what valid inputs look like and what output is required for them."},
+  {"question": "What is the difference between an algorithm and a program?",
+   "reference": "An algorithm is an abstract, language-independent description of how to solve a problem. A program is the machine-executable form of that solution."},
+  {"question": "Why is naive recursive Fibonacci inefficient?",
+   "reference": "Naive recursion evaluates the same Fibonacci values again and again."},
+  {"question": "How does divide and conquer solve a problem?",
+   "reference": "It divides a problem into smaller instances of the same problem, solves the smaller problems, and combines their solutions to solve the original problem."},
+  {"question": "How does dynamic programming handle sub problems?",
+   "reference": "It solves each sub problem just once, saves the solution in a table, and retrieves it when the same sub problem is met again."},
+  {"question": "Which instructions change the order of execution?",
+   "reference": "The control flow instructions JUMP, JZERO, JGTZ and HALT change the execution order."}
+]

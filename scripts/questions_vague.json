@@ -1,0 +1,10 @@
+[
+  {"question": "how do i know my code is written up properly?", "file": "Lecture-3", "pages": [6]},
+  {"question": "that thing where you split the data and glue the answers back", "file": "Lecture-3", "pages": [7, 13, 15, 16]},
+  {"question": "before coding, what should i ask myself about what im given?", "file": "Lecture-3", "pages": [4]},
+  {"question": "how do i pick the right maths to represent it?", "file": "Lecture-3", "pages": [5]},
+  {"question": "slow way of finding the biggest number that divides two others", "file": "Lecture1", "pages": [2]},
+  {"question": "is the code the same thing as the recipe behind it?", "file": "Lecture1", "pages": [3]},
+  {"question": "what makes something count as a proper algo?", "file": "Lecture1", "pages": [5]},
+  {"question": "why is plain recursive fib so wasteful", "file": "Lecture-10", "pages": [3]}
+]

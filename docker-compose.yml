@@ -1,0 +1,38 @@
+# One command runs everything:  docker compose up -d --build
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file: .env            # GROQ_API_KEY, JWT_SECRET, ...
+    environment:              # inside Docker, other services are reached by name, not localhost
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      USERS_DB: /data/users.db
+    volumes:
+      - api_data:/data        # users survive restarts
+      - model_cache:/models   # embedding models are downloaded once
+    depends_on:
+      - qdrant
+      - redis
+    # the API creates its Qdrant collection on start; if Qdrant is not ready yet, try again
+    restart: on-failure
+
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - "6379:6379"
+    # a cache may forget old entries when it fills up
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", ""]
+
+volumes:
+  qdrant_data:
+  api_data:
+  model_cache:

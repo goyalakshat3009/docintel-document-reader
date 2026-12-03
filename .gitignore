@@ -1,0 +1,8 @@
+.env
+users.db
+venv/
+venv-eval/
+eval_results/
+__pycache__/
+*.pyc
+*.zip

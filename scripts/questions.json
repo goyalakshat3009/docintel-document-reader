@@ -1,0 +1,10 @@
+[
+  {"question": "What are the steps for solving a computational problem?", "file": "Lecture-3", "pages": [3]},
+  {"question": "What is the golden rule of documentation?", "file": "Lecture-3", "pages": [6]},
+  {"question": "Show the general template of a divide and conquer algorithm", "file": "Lecture-3", "pages": [16]},
+  {"question": "Which kind of algorithm saves sub problem solutions in a table?", "file": "Lecture-3", "pages": [8]},
+  {"question": "What is a computational problem?", "file": "Lecture1", "pages": [1]},
+  {"question": "How does the naive brute force GCD algorithm work?", "file": "Lecture1", "pages": [2]},
+  {"question": "What is the difference between an algorithm and a program?", "file": "Lecture1", "pages": [3]},
+  {"question": "Which instructions change the order of execution?", "file": "Lecture1", "pages": [11]}
+]
