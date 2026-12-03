@@ -55,3 +55,48 @@ def test_users_only_see_their_own_documents(client, new_user):
     _, b = new_user()
     upload(client, a, "mine.pdf", make_pdf("private text of user a"))
     assert client.get("/documents", headers=b).json() == []
+
+
+def test_delete_removes_the_document_and_its_search_results(client, user):
+    from app import rag
+
+    user_id, headers = user
+    doc_id = upload(client, headers, "gone.pdf", make_pdf("unique platypus text")).json()["doc_id"]
+    assert rag.search_chunks(user_id, "platypus")
+
+    r = client.delete(f"/documents/{doc_id}", headers=headers)
+    assert r.status_code == 200 and r.json()["chunks_deleted"] >= 1
+    assert client.get("/documents", headers=headers).json() == []
+    assert rag.search_chunks(user_id, "platypus") == []
+
+
+def test_deleted_file_can_be_uploaded_again(client, user):
+    _, headers = user
+    data = make_pdf("upload me twice")
+    doc_id = upload(client, headers, "a.pdf", data).json()["doc_id"]
+    client.delete(f"/documents/{doc_id}", headers=headers)
+    assert upload(client, headers, "a.pdf", data).status_code == 200
+
+
+def test_delete_only_touches_the_chosen_document(client, user):
+    _, headers = user
+    first = upload(client, headers, "one.pdf", make_pdf("first document")).json()["doc_id"]
+    second = upload(client, headers, "two.pdf", make_pdf("second document")).json()["doc_id"]
+    client.delete(f"/documents/{first}", headers=headers)
+    assert [d["doc_id"] for d in client.get("/documents", headers=headers).json()] == [second]
+
+
+def test_unknown_document_gives_404(client, user):
+    assert client.delete("/documents/does-not-exist", headers=user[1]).status_code == 404
+
+
+def test_a_user_cannot_delete_someone_elses_document(client, new_user):
+    _, owner = new_user()
+    _, intruder = new_user()
+    doc_id = upload(client, owner, "mine.pdf", make_pdf("private")).json()["doc_id"]
+    assert client.delete(f"/documents/{doc_id}", headers=intruder).status_code == 404
+    assert len(client.get("/documents", headers=owner).json()) == 1  # still there
+
+
+def test_delete_needs_a_token(client):
+    assert client.delete("/documents/anything").status_code == 401

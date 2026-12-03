@@ -5,6 +5,7 @@ from qdrant_client.models import (
     Distance,
     FieldCondition,
     Filter,
+    FilterSelector,
     Fusion,
     FusionQuery,
     MatchValue,
@@ -110,6 +111,22 @@ def list_documents(user_id: str) -> list[dict]:
             doc["chunks"] += 1
         if offset is None:
             return list(documents.values())
+
+
+def delete_document(user_id: str, doc_id: str) -> int:
+    """Remove every chunk of one of this user's documents. Returns how many were removed."""
+    # the filter holds the user id, so a user can only ever delete their own files
+    only_this = _where(user_id, doc_id=doc_id)
+    removed = client.count(
+        collection_name=settings.collection, count_filter=only_this, exact=True
+    ).count
+    if removed:
+        client.delete(
+            collection_name=settings.collection,
+            points_selector=FilterSelector(filter=only_this),
+            wait=True,  # don't answer until the chunks are really gone
+        )
+    return removed
 
 
 def search(

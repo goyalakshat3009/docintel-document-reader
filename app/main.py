@@ -67,6 +67,17 @@ def list_documents(user: dict = Depends(current_user)):
     return vectorstore.list_documents(user["id"])
 
 
+@app.delete("/documents/{doc_id}")
+def delete_document(doc_id: str, user: dict = Depends(current_user)):
+    removed = vectorstore.delete_document(user["id"], doc_id)
+    if not removed:
+        # same answer whether it never existed or belongs to someone else
+        raise HTTPException(status_code=404, detail="Document not found")
+    # cached answers may quote the deleted document
+    cache.invalidate_user(user["id"])
+    return {"doc_id": doc_id, "chunks_deleted": removed}
+
+
 class AskRequest(BaseModel):
     question: str
     doc_id: str | None = None  # leave it out to search all documents

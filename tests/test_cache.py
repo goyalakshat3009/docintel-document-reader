@@ -129,3 +129,11 @@ def test_cache_can_be_switched_off(client, ready, monkeypatch, fake_groq):
     assert ask(client, ready, "golden rule").json()["cached"] is False
     assert ask(client, ready, "golden rule").json()["cached"] is False
     assert fake_groq.calls == 2
+
+
+def test_deleting_a_document_clears_the_cache(client, ready):
+    ask(client, ready, "golden rule")
+    assert ask(client, ready, "golden rule").json()["cached"] is True
+    doc_id = client.get("/documents", headers=ready).json()[0]["doc_id"]
+    client.delete(f"/documents/{doc_id}", headers=ready)
+    assert ask(client, ready, "golden rule").json()["answer"] == "No documents uploaded yet."
