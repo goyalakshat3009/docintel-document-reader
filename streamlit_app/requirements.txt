@@ -1,0 +1,12 @@
+# Used by Streamlit Community Cloud. It has no FastAPI on purpose:
+# FastAPI pins an older starlette that Streamlit cannot share.
+streamlit>=1.40
+pydantic-settings==2.7.0
+groq==0.13.1
+qdrant-client==1.12.1
+fastembed>=0.6.0
+pypdf==5.1.0
+python-docx==1.1.2
+openpyxl==3.1.5
+bcrypt==5.0.0
+redis==8.2.0

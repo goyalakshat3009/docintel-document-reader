@@ -1,5 +1,3 @@
-import hashlib
-import uuid
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
@@ -8,10 +6,7 @@ from pydantic import BaseModel
 
 from . import auth, cache, users, vectorstore
 from .auth import current_user
-from .chunking import chunk_sections
-from .config import settings
-from .embeddings import bm25_texts, embed_texts
-from .parsing import parse_file
+from .ingest import IngestError, ingest_file
 from .rag import answer_question, stream_answer
 
 app = FastAPI(title="Document Intelligence")
@@ -44,37 +39,10 @@ async def upload_document(
     user: dict = Depends(current_user),
 ):
     data = await file.read()
-
-    # same bytes give the same hash, even if the file was renamed
-    file_hash = hashlib.sha256(data).hexdigest()
-    existing = vectorstore.find_by_hash(user["id"], file_hash)
-    if existing:
-        raise HTTPException(
-            status_code=409,
-            detail=f"Already uploaded as '{existing['filename']}' (doc_id: {existing['doc_id']})",
-        )
-
     try:
-        sections = parse_file(file.filename, data)
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
-    chunks = chunk_sections(
-        sections, settings.child_size, settings.chunk_overlap, settings.parent_size
-    )
-    if not chunks:
-        raise HTTPException(status_code=422, detail="No text found in file")
-
-    texts = [c.text for c in chunks]
-    vectors = embed_texts(texts)
-    keywords = bm25_texts(texts)
-    doc_id = str(uuid.uuid4())
-    vectorstore.add_chunks(
-        user["id"], doc_id, file.filename, file_hash, chunks, vectors, keywords
-    )
-    # earlier answers may be missing this document, so make them unreachable
-    cache.invalidate_user(user["id"])
-    return {"doc_id": doc_id, "filename": file.filename, "chunks": len(chunks)}
+        return ingest_file(user["id"], file.filename, data)
+    except IngestError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
 
 
 @app.get("/documents")

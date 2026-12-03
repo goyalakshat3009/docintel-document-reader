@@ -1,44 +1,17 @@
 """Register, log in, and work out who is making a request."""
 from datetime import datetime, timedelta, timezone
 
-import bcrypt
 import jwt
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
-from pydantic import BaseModel, Field, field_validator
-
 from . import users
 from .config import settings
+from .credentials import RegisterRequest, hash_password, verify_password
 
 router = APIRouter(tags=["auth"])
 
 # reads the "Authorization: Bearer <token>" header and adds the Authorize button in /docs
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="login")
-
-MAX_PASSWORD_BYTES = 72  # bcrypt can't use anything longer
-
-
-class RegisterRequest(BaseModel):
-    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-    password: str = Field(min_length=8)
-
-    @field_validator("password")
-    @classmethod
-    def not_too_long(cls, value: str) -> str:
-        if len(value.encode()) > MAX_PASSWORD_BYTES:
-            raise ValueError("Password is too long")
-        return value
-
-
-def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
-
-
-def verify_password(password: str, password_hash: str) -> bool:
-    if len(password.encode()) > MAX_PASSWORD_BYTES:
-        return False
-    return bcrypt.checkpw(password.encode(), password_hash.encode())
-
 
 def create_token(user_id: str) -> str:
     expires = datetime.now(timezone.utc) + timedelta(minutes=settings.token_minutes)
