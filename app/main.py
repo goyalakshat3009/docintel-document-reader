@@ -1,8 +1,9 @@
 import hashlib
 import uuid
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
-from fastapi.responses import StreamingResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel
 
 from . import auth, cache, users, vectorstore
@@ -15,6 +16,14 @@ from .rag import answer_question, stream_answer
 
 app = FastAPI(title="Document Intelligence")
 app.include_router(auth.router)
+
+STATIC_DIR = Path(__file__).parent / "static"
+
+
+@app.get("/", include_in_schema=False)
+def web_page():
+    """The simple web interface (one HTML file, no build step)."""
+    return FileResponse(STATIC_DIR / "index.html")
 
 
 @app.on_event("startup")

@@ -66,3 +66,9 @@ def test_stream_reports_an_error_event_when_the_model_fails(client, user, monkey
     upload(client, headers, "rules.pdf", make_pdf("the golden rule"))
     names = [n for n, _ in events(client.post("/ask/stream", json={"question": "golden"}, headers=headers).text)]
     assert names[-1] == "error" and "done" not in names
+
+
+def test_web_page_is_served(client):
+    r = client.get("/")
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
+    assert "Document Intelligence" in r.text

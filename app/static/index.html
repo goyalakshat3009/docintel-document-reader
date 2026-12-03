@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document Intelligence</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --text: #1b1f27; --muted: #667085; --line: #e3e6ec;
+    --accent: #2f5bea; --accent-text: #ffffff; --soft: #eef2ff; --danger: #c0352b; --ok: #1a7f4b;
+    --user: #2f5bea; --user-text: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14161b; --panel: #1c1f26; --text: #e8eaf0; --muted: #98a0b3; --line: #2b2f3a;
+      --accent: #6d8dff; --accent-text: #0e1220; --soft: #232a45; --danger: #ff7b70; --ok: #5fd397;
+      --user: #3a4a8f; --user-text: #f2f4ff;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  [hidden] { display: none !important; }
+
+  .btn { background: var(--accent); color: var(--accent-text); border: 0; border-radius: 8px;
+         padding: 9px 16px; font-weight: 600; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  header .btn { white-space: nowrap; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); font-weight: 500; }
+  .field { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px;
+           background: var(--panel); }
+  .field:focus-visible, .btn:focus-visible, .icon:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .error { color: var(--danger); font-size: 14px; min-height: 20px; margin: 8px 0 0; }
+
+  /* sign in */
+  #auth { min-height: 100%; display: grid; place-items: center; padding: 24px 16px; }
+  .card { width: 100%; max-width: 380px; background: var(--panel); border: 1px solid var(--line);
+          border-radius: 14px; padding: 28px; }
+  .card h1 { font-size: 21px; margin: 0 0 4px; }
+  .card p.sub { color: var(--muted); margin: 0 0 20px; }
+  .card label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 5px; }
+  .card .btn { width: 100%; margin-top: 18px; padding: 11px; }
+  .switch { text-align: center; color: var(--muted); font-size: 14px; margin-top: 16px; }
+  .switch button { background: none; border: 0; color: var(--accent); padding: 0; font-weight: 600; }
+
+  /* app */
+  #app { height: 100%; display: grid; grid-template-rows: auto 1fr; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+           padding: 12px 20px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  header strong { font-size: 16px; }
+  header .who { color: var(--muted); font-size: 14px; display: flex; gap: 12px; align-items: center; min-width: 0; }
+  header .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .layout { display: grid; grid-template-columns: 320px 1fr; min-height: 0; }
+  aside { border-right: 1px solid var(--line); background: var(--panel); padding: 18px; overflow-y: auto; }
+  aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 0 0 10px; }
+
+  #drop { border: 1.5px dashed var(--line); border-radius: 10px; padding: 18px 12px; text-align: center;
+          color: var(--muted); cursor: pointer; transition: border-color .15s, background .15s; }
+  #drop.over, #drop:hover { border-color: var(--accent); background: var(--soft); }
+  #drop b { color: var(--text); }
+  #uploads { list-style: none; margin: 10px 0 0; padding: 0; font-size: 13px; }
+  #uploads li { padding: 3px 0; color: var(--muted); }
+  #uploads li.fail { color: var(--danger); } #uploads li.ok { color: var(--ok); }
+
+  #docs { list-style: none; margin: 0; padding: 0; }
+  #docs li { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: 8px; }
+  #docs li:hover { background: var(--bg); }
+  #docs .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #docs .meta { color: var(--muted); font-size: 12px; }
+  .icon { background: none; border: 0; color: var(--muted); padding: 4px 6px; border-radius: 6px; font-size: 16px; }
+  .icon:hover { color: var(--danger); background: var(--soft); }
+  .empty { color: var(--muted); font-size: 14px; padding: 6px 2px; }
+
+  main { display: grid; grid-template-rows: 1fr auto; min-height: 0; }
+  #chat { overflow-y: auto; padding: 24px 20px; }
+  .thread { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  .hello { text-align: center; color: var(--muted); margin-top: 12vh; }
+  .hello h2 { color: var(--text); margin: 0 0 6px; font-size: 20px; }
+  .msg { max-width: 92%; }
+  .msg.user { align-self: flex-end; background: var(--user); color: var(--user-text);
+              padding: 10px 14px; border-radius: 14px 14px 4px 14px; white-space: pre-wrap; }
+  .msg.bot { align-self: flex-start; background: var(--panel); border: 1px solid var(--line);
+             padding: 12px 16px; border-radius: 14px 14px 14px 4px; }
+  .answer { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .answer.waiting { color: var(--muted); }
+  .cite { display: inline-block; background: var(--soft); color: var(--accent); border: 0; border-radius: 5px;
+          padding: 0 5px; margin: 0 1px; font-size: 12px; font-weight: 700; vertical-align: 1px; }
+  .sources { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 6px; }
+  .sources .label { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  details.src { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  details.src.flash { border-color: var(--accent); background: var(--soft); }
+  details.src summary { cursor: pointer; }
+  details.src summary b { color: var(--accent); margin-right: 6px; }
+  details.src p { margin: 8px 0 2px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+  form#ask { border-top: 1px solid var(--line); background: var(--panel); padding: 14px 20px; }
+  .composer { max-width: 780px; margin: 0 auto; display: grid; gap: 8px; }
+  .row { display: flex; gap: 8px; }
+  .row .field { flex: 1; }
+  .scope { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+  .scope select { max-width: 260px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    aside { border-right: 0; border-bottom: 1px solid var(--line); max-height: 38vh; }
+    header { padding: 10px 14px; } #chat, form#ask { padding-left: 14px; padding-right: 14px; }
+    .msg { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<section id="auth" hidden>
+  <div class="card">
+    <h1>Document Intelligence</h1>
+    <p class="sub" id="auth-sub">Sign in to chat with your documents.</p>
+    <form id="auth-form">
+      <label for="email">Email</label>
+      <input class="field" id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input class="field" id="password" type="password" autocomplete="current-password" minlength="8" required>
+      <p class="error" id="auth-error" role="alert"></p>
+      <button class="btn" id="auth-submit" type="submit">Sign in</button>
+    </form>
+    <div class="switch"><span id="switch-text">New here?</span> <button type="button" id="switch">Create an account</button></div>
+  </div>
+</section>
+
+<section id="app" hidden>
+  <header>
+    <strong>Document Intelligence</strong>
+    <div class="who"><span id="me"></span><button class="btn ghost" id="logout" type="button">Sign out</button></div>
+  </header>
+  <div class="layout">
+    <aside>
+      <h2>Upload</h2>
+      <div id="drop" tabindex="0" role="button" aria-label="Upload documents">
+        <b>Drop files here</b> or click to choose<br><small>PDF, Word (.docx) or Excel (.xlsx)</small>
+      </div>
+      <input id="file" type="file" accept=".pdf,.docx,.xlsx" multiple hidden>
+      <ul id="uploads"></ul>
+      <h2 style="margin-top:22px">Your documents</h2>
+      <ul id="docs"></ul>
+    </aside>
+    <main>
+      <div id="chat"><div class="thread" id="thread">
+        <div class="hello" id="hello"><h2>Ask your documents anything</h2>
+          <div>Upload a file, then ask a question. Answers cite the page they came from.</div></div>
+      </div></div>
+      <form id="ask">
+        <div class="composer">
+          <div class="scope"><label for="scope">Search in</label>
+            <select id="scope"><option value="">All documents</option></select></div>
+          <div class="row">
+            <input class="field" id="question" placeholder="Ask a question…" autocomplete="off" required>
+            <button class="btn" id="send" type="submit">Ask</button>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+</section>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const store = {
+  get() { try { return localStorage.getItem("token"); } catch { return null; } },
+  set(v) { try { v ? localStorage.setItem("token", v) : localStorage.removeItem("token"); } catch {} },
+};
+let token = store.get();
+let registering = false;
+let busy = false;
+
+/* ---------- helpers ---------- */
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") node.className = v; else if (k === "text") node.textContent = v; else node[k] = v;
+  }
+  node.append(...children);
+  return node;
+}
+
+function errorText(data, fallback) {
+  const d = data && data.detail;
+  if (typeof d === "string") return d;
+  if (Array.isArray(d)) return "Please check your input: a valid email and a password of at least 8 characters.";
+  return fallback;
+}
+
+async function api(path, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (token) headers.Authorization = "Bearer " + token;
+  const res = await fetch(path, { ...options, headers });
+  if (res.status === 401 && token) { signOut(); throw new Error("Your session ended. Please sign in again."); }
+  return res;
+}
+
+/* ---------- sign in / out ---------- */
+function show(signedIn) {
+  $("auth").hidden = signedIn;
+  $("app").hidden = !signedIn;
+}
+
+function signOut() {
+  token = null; store.set(null);
+  $("thread").replaceChildren($("hello"));
+  $("hello").hidden = false;
+  show(false);
+}
+
+$("switch").onclick = () => {
+  registering = !registering;
+  $("auth-sub").textContent = registering ? "Create an account to get started." : "Sign in to chat with your documents.";
+  $("auth-submit").textContent = registering ? "Create account" : "Sign in";
+  $("switch-text").textContent = registering ? "Already registered?" : "New here?";
+  $("switch").textContent = registering ? "Sign in" : "Create an account";
+  $("password").autocomplete = registering ? "new-password" : "current-password";
+  $("auth-error").textContent = "";
+};
+
+$("auth-form").onsubmit = async (e) => {
+  e.preventDefault();
+  const email = $("email").value.trim(), password = $("password").value;
+  $("auth-error").textContent = "";
+  $("auth-submit").disabled = true;
+  try {
+    if (registering) {
+      const r = await fetch("/register", { method: "POST", headers: { "Content-Type": "application/json" },
+                                           body: JSON.stringify({ email, password }) });
+      if (!r.ok) throw new Error(errorText(await r.json().catch(() => ({})), "Could not create the account."));
+    }
+    const r = await fetch("/login", { method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ username: email, password }) });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(errorText(data, "Could not sign in."));
+    token = data.access_token; store.set(token);
+    $("password").value = "";
+    await enter();
+  } catch (err) {
+    $("auth-error").textContent = err.message;
+  } finally {
+    $("auth-submit").disabled = false;
+  }
+};
+$("logout").onclick = signOut;
+
+async function enter() {
+  const r = await api("/me");
+  if (!r.ok) return signOut();
+  $("me").textContent = (await r.json()).email;
+  show(true);
+  await loadDocs();
+  $("question").focus();
+}
+
+/* ---------- documents ---------- */
+async function loadDocs() {
+  const r = await api("/documents");
+  if (!r.ok) return;
+  const docs = await r.json();
+  const list = $("docs");
+  list.replaceChildren();
+  if (!docs.length) list.append(el("li", { class: "empty", text: "No documents yet." }));
+  for (const d of docs) {
+    const del = el("button", { class: "icon", title: "Delete", type: "button", text: "✕" });
+    del.setAttribute("aria-label", "Delete " + d.filename);
+    del.onclick = () => removeDoc(d);
+    list.append(el("li", {}, el("span", { class: "name", text: d.filename, title: d.filename }),
+                   el("span", { class: "meta", text: d.chunks + " chunks" }), del));
+  }
+  const scope = $("scope"), keep = scope.value;
+  scope.replaceChildren(el("option", { value: "", text: "All documents" }),
+    ...docs.map((d) => el("option", { value: d.doc_id, text: d.filename })));
+  scope.value = docs.some((d) => d.doc_id === keep) ? keep : "";
+}
+
+async function removeDoc(d) {
+  if (!confirm(`Delete "${d.filename}"? This cannot be undone.`)) return;
+  const r = await api("/documents/" + encodeURIComponent(d.doc_id), { method: "DELETE" });
+  if (!r.ok) alert(errorText(await r.json().catch(() => ({})), "Could not delete the document."));
+  await loadDocs();
+}
+
+const drop = $("drop"), fileInput = $("file");
+drop.onclick = () => fileInput.click();
+drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.click(); } };
+drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+drop.ondragleave = () => drop.classList.remove("over");
+drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); upload([...e.dataTransfer.files]); };
+fileInput.onchange = () => { upload([...fileInput.files]); fileInput.value = ""; };
+
+async function upload(files) {
+  for (const file of files) {
+    const item = el("li", { text: `Uploading ${file.name}…` });
+    $("uploads").prepend(item);
+    try {
+      const body = new FormData(); body.append("file", file);
+      const r = await api("/documents", { method: "POST", body });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(errorText(data, "Upload failed."));
+      item.className = "ok"; item.textContent = `${file.name}: ${data.chunks} chunks added`;
+      await loadDocs();
+    } catch (err) {
+      item.className = "fail"; item.textContent = `${file.name}: ${err.message}`;
+    }
+  }
+}
+
+/* ---------- chat ---------- */
+function renderAnswer(box, text, sources) {
+  // turn "[1]" into a button that opens source 1; everything else stays plain text
+  box.replaceChildren();
+  text.split(/(\[\d+\])/).forEach((part) => {
+    const m = part.match(/^\[(\d+)\]$/);
+    if (m && sources.some((s) => String(s.id) === m[1])) {
+      const b = el("button", { class: "cite", type: "button", text: part });
+      b.onclick = () => {
+        const target = box.closest(".msg").querySelector(`[data-src="${m[1]}"]`);
+        if (!target) return;
+        target.open = true; target.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        target.classList.add("flash"); setTimeout(() => target.classList.remove("flash"), 1200);
+      };
+      box.append(b);
+    } else box.append(part);
+  });
+}
+
+function renderSources(msg, sources) {
+  if (!sources.length) return;
+  const wrap = el("div", { class: "sources" }, el("div", { class: "label", text: "Sources" }));
+  for (const s of sources) {
+    const d = el("details", { class: "src" },
+      el("summary", {}, el("b", { text: `[${s.id}]` }), `${s.filename} · ${s.location}`),
+      el("p", { text: s.snippet || "" }));
+    d.dataset.src = s.id;
+    wrap.append(d);
+  }
+  msg.append(wrap);
+}
+
+function scrollDown() { const c = $("chat"); c.scrollTop = c.scrollHeight; }
+
+$("ask").onsubmit = async (e) => {
+  e.preventDefault();
+  const question = $("question").value.trim();
+  if (!question || busy) return;
+  busy = true; $("send").disabled = true; $("question").value = "";
+  $("hello").hidden = true;
+
+  const answer = el("div", { class: "answer waiting", text: "Searching your documents…" });
+  const bot = el("div", { class: "msg bot" }, answer);
+  $("thread").append(el("div", { class: "msg user", text: question }), bot);
+  scrollDown();
+
+  let sources = [], text = "";
+  try {
+    const body = { question };
+    if ($("scope").value) body.doc_id = $("scope").value;
+    const res = await api("/ask/stream", { method: "POST", headers: { "Content-Type": "application/json" },
+                                           body: JSON.stringify(body) });
+    if (!res.ok) throw new Error(errorText(await res.json().catch(() => ({})), "The request failed."));
+
+    // read the stream: events are separated by a blank line
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const blocks = buffer.split("\n\n"); buffer = blocks.pop();
+      for (const block of blocks) {
+        const lines = block.split("\n");
+        const name = (lines.find((l) => l.startsWith("event:")) || "").slice(6).trim();
+        const raw = lines.filter((l) => l.startsWith("data:")).map((l) => l.slice(5).replace(/^ /, "")).join("\n");
+        if (!name) continue;
+        const data = JSON.parse(raw);
+        if (name === "sources") sources = data;
+        else if (name === "token") { text += data; answer.classList.remove("waiting"); answer.textContent = text; }
+        else if (name === "error") throw new Error(typeof data === "string" ? data : "Something went wrong.");
+        scrollDown();
+      }
+    }
+    if (!text) { answer.classList.remove("waiting"); answer.textContent = "No answer was returned."; }
+    renderAnswer(answer, text, sources);
+    renderSources(bot, sources);
+  } catch (err) {
+    answer.classList.remove("waiting");
+    if (text) renderAnswer(answer, text, sources);
+    bot.append(el("p", { class: "error", text: err.message }));
+  } finally {
+    busy = false; $("send").disabled = false; $("question").focus(); scrollDown();
+  }
+};
+
+/* ---------- start ---------- */
+if (token) enter().catch(() => show(false)); else show(false);
+</script>
+</body>
+</html>
