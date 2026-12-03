@@ -17,6 +17,7 @@ st.set_page_config(page_title="Document Intelligence", page_icon="📄", layout=
 
 try:
     from app import cache, rag, users, vectorstore
+    from app.config import settings
     from app.credentials import RegisterRequest, hash_password, verify_password
     from app.ingest import IngestError, ingest_file
 except ValidationError as e:
@@ -37,7 +38,12 @@ def start_backend() -> bool:
 try:
     start_backend()
 except Exception as e:
-    st.error(f"Could not reach Qdrant ({type(e).__name__}). Check QDRANT_URL and QDRANT_API_KEY in Secrets.")
+    # the real reason is usually inside the error (wrong host, port blocked, bad key); it holds no secrets
+    cause = e.__cause__ or e.__context__ or e
+    st.error(
+        f"Could not reach Qdrant ({type(e).__name__}). Check QDRANT_URL and QDRANT_API_KEY in Secrets."
+    )
+    st.code(f"{type(cause).__name__}: {str(cause)[:300]}\nURL used: {settings.qdrant_url}")
     st.stop()
 
 ss = st.session_state
