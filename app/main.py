@@ -26,6 +26,12 @@ def web_page():
     return FileResponse(STATIC_DIR / "index.html")
 
 
+@app.get("/health", include_in_schema=False)
+def health():
+    """Hosting platforms call this to see that the app is alive."""
+    return {"status": "ok"}
+
+
 @app.on_event("startup")
 def startup():
     vectorstore.init_collection()

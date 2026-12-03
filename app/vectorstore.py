@@ -20,7 +20,7 @@ from qdrant_client.models import (
 from .chunking import Chunk
 from .config import settings
 
-client = QdrantClient(url=settings.qdrant_url)
+client = QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key)
 
 
 def init_collection() -> None:

@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     groq_api_key: str
     groq_model: str = "openai/gpt-oss-120b"
     qdrant_url: str = "http://localhost:6333"
+    qdrant_api_key: str | None = None  # only needed for Qdrant Cloud
     collection: str = "documents_parents"  # new name: the stored layout changed
 
     # Groq has no embeddings endpoint, so we embed locally (small + fast on CPU)

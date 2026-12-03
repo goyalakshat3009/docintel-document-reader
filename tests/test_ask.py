@@ -72,3 +72,8 @@ def test_web_page_is_served(client):
     r = client.get("/")
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/html")
     assert "Document Intelligence" in r.text
+
+
+def test_health_check_needs_no_login(client):
+    r = client.get("/health")
+    assert r.status_code == 200 and r.json() == {"status": "ok"}

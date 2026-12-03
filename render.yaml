@@ -1,0 +1,34 @@
+# Render Blueprint: New > Blueprint > pick this repository.
+# Needs a paid web service: the embedding model needs more than 512 MB, and a disk keeps the users.
+services:
+  - type: web
+    name: docintel
+    runtime: docker
+    plan: standard            # 1 CPU, 2 GB RAM
+    healthCheckPath: /health
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: GROQ_API_KEY
+        sync: false           # Render asks you for it
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: USERS_DB
+        value: /data/users.db
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: docintel-cache
+          property: connectionString
+
+  - type: keyvalue
+    name: docintel-cache
+    plan: free
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: []           # only your own services can connect
